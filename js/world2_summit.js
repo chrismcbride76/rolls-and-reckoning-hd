@@ -54,7 +54,7 @@
     return [
       // ROOM 0: Whitney Portal Basecamp — First Steps
       {
-        id: 0, name: 'Whitney Portal', sub: 'First Steps', alt: 0.0, wind: 0.15,
+        id: 0, name: 'Whitney Portal', sub: 'Elev. 8,360 ft \u2014 Trailhead', alt: 0.0, wind: 0.15,
         spawn: { c: 4, r: 20 },
         exits: { right: 1 },
         ellen: { c: 11.2, r: 22, facing: -1, msg: 'Good luck on Mt. Whitney, Ryan!' },
@@ -79,7 +79,7 @@
 
       // ROOM 1: Wall-Kick Chasm — Find Your Grip
       {
-        id: 1, name: 'Wall-Kick Chasm', sub: 'Find Your Grip', alt: 0.15, wind: 0.25,
+        id: 1, name: 'Lone Pine Lake', sub: 'Elev. 9,900 ft \u2014 Find Your Grip', alt: 0.15, wind: 0.25,
         spawn: { c: 3, r: 13 },
         exits: { left: 0, right: 2 },
         penguins: [{ c: 36.5, r: 12, facing: -1, cheer: true }],
@@ -107,7 +107,7 @@
 
       // ROOM 2: Crystal Crossing — Breathe
       {
-        id: 2, name: 'Crystal Crossing', sub: 'Just Breathe', alt: 0.30, wind: 0.4,
+        id: 2, name: 'Outpost Camp', sub: 'Elev. 10,365 ft \u2014 Just Breathe', alt: 0.30, wind: 0.4,
         spawn: { c: 3, r: 8 },
         exits: { left: 1, right: 3 },
         penguins: [],
@@ -134,7 +134,7 @@
 
       // ROOM 3: Aspen's Ledge — Warmth in the Snow (Sanctuary)
       {
-        id: 3, name: "Aspen's Ledge", sub: 'Warmth in the Snow', alt: 0.42, wind: 0.1,
+        id: 3, name: "Mirror Lake (Aspen's Camp)", sub: 'Elev. 10,640 ft \u2014 Warmth in the Snow', alt: 0.42, wind: 0.1,
         spawn: { c: 4, r: 17 },
         exits: { left: 2, right: 4 },
         aspen: { c: 22, r: 17 },
@@ -155,7 +155,7 @@
 
       // ROOM 4: Dream Blocks — Through the Starlight (branch UP to Room 9 Golden Spire)
       {
-        id: 4, name: 'Starlight Blocks', sub: 'Dash Through the Cosmos', alt: 0.56, wind: 0.35,
+        id: 4, name: 'Trailside Meadow', sub: 'Elev. 11,400 ft \u2014 Dash Through the Cosmos', alt: 0.56, wind: 0.35,
         spawn: { c: 4, r: 17 },
         exits: { left: 3, right: 5, up: 9 },
         penguins: [],
@@ -186,7 +186,7 @@
 
       // ROOM 5: Starlight Ascent — Orion's Ridge
       {
-        id: 5, name: "Orion's Ridge", sub: 'Under the Milky Way', alt: 0.70, wind: 0.55,
+        id: 5, name: 'Trail Camp', sub: 'Elev. 12,039 ft \u2014 Under Orion & the Milky Way', alt: 0.70, wind: 0.55,
         spawn: { c: 3, r: 13 },
         exits: { left: 4, right: 6 },
         penguins: [{ c: 43.5, r: 13, facing: -1, cheer: true }],
@@ -215,7 +215,7 @@
 
       // ROOM 6: Shadow's Awakening — Outrun Your Shadow (Chase!)
       {
-        id: 6, name: "Shadow's Awakening", sub: 'Outrun Your Shadow!', alt: 0.82, wind: 0.75,
+        id: 6, name: 'The 99 Switchbacks', sub: 'Elev. 12,800 ft \u2014 Outrun Your Shadow!', alt: 0.82, wind: 0.75,
         spawn: { c: 3, r: 11 },
         exits: { left: 5, right: 7 },
         shadowChase: true,
@@ -242,7 +242,7 @@
 
       // ROOM 7: Heart of the Mountain — Calm the Shadow (Mini-Boss Arena)
       {
-        id: 7, name: 'Heart of the Mountain', sub: 'Dash into Shadow Ryan!', alt: 0.90, wind: 0.5,
+        id: 7, name: 'Trail Crest', sub: 'Elev. 13,600 ft \u2014 Dash into Shadow Ryan!', alt: 0.90, wind: 0.5,
         spawn: { c: 3, r: 13 },
         exits: { left: 6, right: 8 },
         shadowBoss: true,
@@ -301,7 +301,7 @@
 
       // ROOM 9: The Golden Spire — Optional Hard Side Room (from top of Room 4)
       {
-        id: 9, name: 'The Golden Spire', sub: 'Optional Challenge', alt: 0.78, wind: 0.6,
+        id: 9, name: 'Mt. Muir Spire', sub: 'Elev. 14,012 ft \u2014 Optional Challenge', alt: 0.78, wind: 0.6,
         spawn: { c: 37, r: 22 },
         exits: { down: 4 },
         penguins: [],
@@ -1614,8 +1614,8 @@
   G.registerWorld({
     index: 1,
     id: 'summit',
-    name: 'The Summit',
-    subtitle: 'Just breathe. Outrun your shadow.',
+    name: 'Mt. Whitney',
+    subtitle: 'Whitney Portal (8,360 ft) to the Summit (14,505 ft).',
     controls: () => [
       G.btn('move') + ' : Move & 360\u00B0 Aim Dash',
       G.btn('jump') + ' : Jump / Wall-Jump',
