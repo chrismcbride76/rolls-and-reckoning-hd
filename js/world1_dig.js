@@ -335,8 +335,8 @@
         set(x, 10, SKY_BRICK);
       }
     }
-    // Golden Sky Shrine pillars & roof
-    for (let y = 5; y <= 9; y++) { set(89, y, SKY_BRICK); set(99, y, SKY_BRICK); }
+    // Golden Sky Shrine upper pillars & roof (leave y = 7..9 open as wide doorways on both sides!)
+    for (let y = 5; y <= 6; y++) { set(89, y, SKY_BRICK); set(99, y, SKY_BRICK); }
     for (let x = 88; x <= 100; x++) set(x, 4, SKY_BRICK);
     set(90, 9, TORCH); set(98, 9, TORCH);
 
