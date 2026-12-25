@@ -1625,23 +1625,62 @@
       G.text(pizzaZonesCleared + ' / 4', barX + barW + 20, 44, { size: 20, color: pizzaZonesCleared >= 4 ? '#4ade80' : '#ffd23f', ctx: c });
       G.text(Math.max(0, Math.round((FINISH_Y - player.y) / 25)) + 'm to Christmas House', barX + barW / 2, 56, { size: 12, align: 'center', color: '#cbd5e1', ctx: c });
 
-      // Super Easy Kid Mode Giant Prompt when approaching/in a Pizza Zone or Finish!
+      // Super Easy Kid Mode: Giant bouncing arrow + step-by-step bottom guide!
       if (kidMode && !won) {
-        let showBigPrompt = (FINISH_Y - player.y < 900);
-        for (const z of pizzaZones) {
-          if (!z.cleared && player.y >= z.yStart - 650 && player.y <= z.yEnd) showBigPrompt = true;
+        const camY = getCamY();
+        let urgent = false;
+        let arrowX = null, arrowY = null;
+
+        if (FINISH_Y - player.y < 1050) {
+          urgent = true;
+          arrowX = W / 2;
+          arrowY = Math.max(camY + 340, FINISH_Y - 12);
+        } else {
+          for (const z of pizzaZones) {
+            if (!z.cleared && player.y >= z.yStart - 850 && player.y <= z.yEnd) {
+              urgent = true;
+              arrowX = player.y >= z.yStart ? player.x : W / 2;
+              arrowY = player.y >= z.yStart ? Math.max(camY + 320, player.y - 20) : Math.max(camY + 340, z.yStart + 40);
+              break;
+            }
+          }
         }
-        if (showBigPrompt && !player.isPizza) {
-          const pulse = 0.78 + 0.22 * Math.sin(t * 9);
-          c.save();
-          c.globalAlpha = pulse;
-          c.fillStyle = 'rgba(180, 28, 28, 0.88)';
-          c.fillRect(W / 2 - 440, 200, 880, 62);
-          c.strokeStyle = '#ffd23f';
-          c.lineWidth = 4;
-          c.strokeRect(W / 2 - 440, 200, 880, 62);
-          G.text('HOLD ' + G.btn('action') + ' OR ' + G.btn('dash') + ' FOR PIZZA!', W / 2, 218, { size: 26, align: 'center', color: '#ffd23f', ctx: c });
-          c.restore();
+
+        if (urgent) {
+          if (!player.isPizza) {
+            const pulse = 0.78 + 0.22 * Math.sin(t * 9);
+            c.save();
+            c.globalAlpha = pulse;
+            c.fillStyle = 'rgba(180, 28, 28, 0.88)';
+            c.fillRect(W / 2 - 440, 196, 880, 62);
+            c.strokeStyle = '#ffd23f';
+            c.lineWidth = 4;
+            c.strokeRect(W / 2 - 440, 196, 880, 62);
+            G.text('HOLD ' + G.btn('action') + ' (PIZZA /\\) NOW!', W / 2, 214, { size: 26, align: 'center', color: '#ffd23f', ctx: c });
+            c.restore();
+          }
+          G.drawKidGuide(
+            c,
+            player.isPizza ? 'AWESOME PIZZA /\\! Keep holding through the zone!' : 'HOLD ' + G.btn('action') + ' (PIZZA /\\) NOW!',
+            arrowX,
+            arrowY,
+            0,
+            camY
+          );
+        } else {
+          // On open slope: point gently down toward next Pizza Zone (or Finish Gate)
+          let nextY = FINISH_Y;
+          for (const z of pizzaZones) {
+            if (!z.cleared) { nextY = z.yStart; break; }
+          }
+          G.drawKidGuide(
+            c,
+            'Steer left/right! Hold ' + G.btn('action') + ' for PIZZA in yellow zones!',
+            W / 2,
+            nextY,
+            0,
+            camY
+          );
         }
       }
 

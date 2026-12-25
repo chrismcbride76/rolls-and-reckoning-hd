@@ -137,44 +137,74 @@
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (isTouch) { G.inputMode = 'touch'; showTouchOverlay(); }
 
-    const stickZone = document.getElementById('touch-stick');
-    const stickKnob = document.getElementById('touch-knob');
-    let stickId = null, stickCx = 0, stickCy = 0, stickR = 64;
+    const vib = (ms = 14) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
-    if (stickZone) {
-      stickZone.addEventListener('pointerdown', (e) => {
+    // Floating left-half thumbstick (snaps right under wherever the left thumb lands!)
+    const leftZone = document.getElementById('touch-left-zone');
+    const stickEl = document.getElementById('touch-stick');
+    const stickKnob = document.getElementById('touch-knob');
+    let stickId = null, stickCx = 0, stickCy = 0, stickR = 68;
+
+    if (leftZone && stickEl) {
+      leftZone.addEventListener('pointerdown', (e) => {
         e.preventDefault(); G.audio.init(); G.inputMode = 'touch'; showTouchOverlay();
-        stickId = e.pointerId; stickZone.setPointerCapture(e.pointerId);
-        const r = stickZone.getBoundingClientRect();
-        stickCx = r.left + r.width / 2; stickCy = r.top + r.height / 2; stickR = r.width * 0.42;
+        if (stickId !== null) return;
+        stickId = e.pointerId; leftZone.setPointerCapture(e.pointerId);
+        const zr = leftZone.getBoundingClientRect();
+        stickCx = G.clamp(e.clientX, 82, zr.right - 78);
+        stickCy = G.clamp(e.clientY, zr.top + 82, window.innerHeight - 82);
+        stickEl.style.left = Math.round(stickCx - 78) + 'px';
+        stickEl.style.top = Math.round(stickCy - zr.top - 78) + 'px';
+        stickEl.style.bottom = 'auto';
+        stickEl.classList.add('engaged');
+        vib(10);
         updateStick(e.clientX, e.clientY);
       });
-      stickZone.addEventListener('pointermove', (e) => {
+      leftZone.addEventListener('pointermove', (e) => {
         if (e.pointerId !== stickId) return;
         e.preventDefault(); updateStick(e.clientX, e.clientY);
       });
       const endStick = (e) => {
         if (e.pointerId !== stickId) return;
         stickId = null; touchState.ax = 0; touchState.ay = 0;
+        stickEl.classList.remove('engaged');
         if (stickKnob) stickKnob.style.transform = 'translate(0px, 0px)';
       };
-      stickZone.addEventListener('pointerup', endStick);
-      stickZone.addEventListener('pointercancel', endStick);
+      leftZone.addEventListener('pointerup', endStick);
+      leftZone.addEventListener('pointercancel', endStick);
     }
     function updateStick(cx, cy) {
       let dx = cx - stickCx, dy = cy - stickCy;
       const d = Math.hypot(dx, dy);
       if (d > stickR) { dx = (dx / d) * stickR; dy = (dy / d) * stickR; }
-      touchState.ax = Math.abs(dx / stickR) < 0.16 ? 0 : dx / stickR;
-      touchState.ay = Math.abs(dy / stickR) < 0.16 ? 0 : dy / stickR;
+      touchState.ax = Math.abs(dx / stickR) < 0.14 ? 0 : dx / stickR;
+      touchState.ay = Math.abs(dy / stickR) < 0.14 ? 0 : dy / stickR;
       if (stickKnob) stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     }
 
+    // Stick vs Chunky D-Pad toggle
+    const modeBtn = document.getElementById('btn-stickmode');
+    let dpadMode = localStorage.getItem('rnr_hd_dpad') === '1';
+    const applyDpad = () => {
+      touchOverlayEl.classList.toggle('dpad-mode', dpadMode);
+      if (modeBtn) modeBtn.textContent = dpadMode ? 'STICK' : 'PAD';
+    };
+    applyDpad();
+    if (modeBtn) {
+      modeBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); vib(16);
+        dpadMode = !dpadMode; localStorage.setItem('rnr_hd_dpad', dpadMode ? '1' : '0');
+        touchState.ax = 0; touchState.ay = 0;
+        applyDpad();
+      });
+    }
+
+    // Bind all touch buttons (action buttons + D-Pad buttons)
     touchOverlayEl.querySelectorAll('[data-act]').forEach((btn) => {
       const act = btn.getAttribute('data-act');
       const down = (e) => {
         e.preventDefault(); G.audio.init(); G.inputMode = 'touch'; showTouchOverlay();
-        touchState.down[act] = true; btn.classList.add('active');
+        touchState.down[act] = true; btn.classList.add('active'); vib(14);
         if (act === 'jump') touchState.down.confirm = true;
       };
       const up = (e) => {
@@ -187,6 +217,36 @@
       btn.addEventListener('pointerleave', up);
     });
   }
+
+  // Per-world smart touch layout updater
+  G.setTouchLayout = (worldId) => {
+    if (!touchOverlayEl) return;
+    touchOverlayEl.classList.remove('mode-gd', 'mode-ski');
+    const actBtn = document.getElementById('btn-act');
+    const dashBtn = document.getElementById('btn-dash');
+    const jumpBtn = document.getElementById('btn-jump');
+    if (actBtn) actBtn.textContent = 'ACT';
+    if (dashBtn) dashBtn.textContent = 'DASH';
+    if (jumpBtn) jumpBtn.textContent = 'JUMP';
+    if (worldId === 'dig') {
+      if (actBtn) actBtn.textContent = 'DIG';
+      if (dashBtn) dashBtn.textContent = 'HOOK';
+    } else if (worldId === 'summit') {
+      if (actBtn) actBtn.textContent = 'GRAB';
+      if (dashBtn) dashBtn.textContent = 'DASH';
+    } else if (worldId === 'depths') {
+      if (actBtn) actBtn.textContent = 'NAIL';
+      if (dashBtn) dashBtn.textContent = 'DASH';
+    } else if (worldId === 'rollmadness') {
+      touchOverlayEl.classList.add('mode-gd');
+    } else if (worldId === 'showdown') {
+      if (actBtn) actBtn.textContent = 'ITEM';
+      if (dashBtn) dashBtn.textContent = 'BOOST';
+    } else if (worldId === 'ski') {
+      touchOverlayEl.classList.add('mode-ski');
+      if (actBtn) actBtn.textContent = 'PIZZA';
+    }
+  };
 
   // Gamepad polling (supports 2 players; detects Nintendo Switch Pro Controller)
   const padStates = [
@@ -261,11 +321,14 @@
       }
     }
 
-    // Touch edge detection
-    touchState.down.left = touchState.ax < -0.35;
-    touchState.down.right = touchState.ax > 0.35;
-    touchState.down.up = touchState.ay < -0.35;
-    touchState.down.down = touchState.ay > 0.35;
+    // Touch edge detection (preserve D-Pad button holds when in dpad-mode)
+    const dpadOn = touchOverlayEl && touchOverlayEl.classList.contains('dpad-mode');
+    if (!dpadOn) {
+      touchState.down.left = touchState.ax < -0.32;
+      touchState.down.right = touchState.ax > 0.32;
+      touchState.down.up = touchState.ay < -0.32;
+      touchState.down.down = touchState.ay > 0.32;
+    }
     for (const act of ['left', 'right', 'up', 'down', 'jump', 'action', 'dash', 'confirm', 'back', 'pause']) {
       touchState.pressed[act] = !!touchState.down[act] && !touchState.prev[act];
       touchState.released[act] = !touchState.down[act] && !!touchState.prev[act];
@@ -822,7 +885,67 @@
     return false;
   };
   G.completeWorld = () => G.flow.completeWorld();
-  G.canSkip = () => { const sk = G.diff().skipAfter; return !!(sk && G.world.deaths >= sk); };
+  G.canSkip = () => { const d = G.diff(); if (d.kidMode) return true; const sk = d.skipAfter; return !!(sk && G.world.deaths >= sk); };
+
+  // ---- HD 1080p Kid-Mode guidance overlay (bottom instruction pill + bouncing golden arrow)
+  G.drawKidGuide = (c, text, targetX = null, targetY = null, camX = 0, camY = 0) => {
+    if (!G.diff().kidMode) return;
+    c.save();
+    if (targetX != null && targetY != null) {
+      const sx = targetX - camX;
+      const sy = targetY - camY;
+      const bounce = Math.sin(G.time * 7.5) * 12;
+      const padX = 95, padTop = 120, padBot = 175;
+      const onScreen = sx >= padX && sx <= G.W - padX && sy >= padTop && sy <= G.H - padBot;
+
+      const drawArrow = (ax, ay, ang) => {
+        c.save();
+        c.translate(Math.round(ax), Math.round(ay));
+        c.rotate(ang);
+        G.glow(c, 0, 0, 56, '#ffd23f', 0.42);
+        c.beginPath();
+        c.moveTo(36, 0); c.lineTo(4, -28); c.lineTo(4, -12);
+        c.lineTo(-32, -12); c.lineTo(-32, 12); c.lineTo(4, 12); c.lineTo(4, 28);
+        c.closePath();
+        c.fillStyle = '#ffd23f'; c.fill();
+        c.lineWidth = 5; c.strokeStyle = '#1b1206'; c.stroke();
+        c.fillStyle = '#fff9c4'; c.fillRect(-24, -5, 28, 8);
+        c.restore();
+      };
+
+      if (onScreen) drawArrow(sx, sy - 64 + bounce, Math.PI / 2);
+      else {
+        const ex = G.clamp(sx, padX, G.W - padX);
+        const ey = G.clamp(sy, padTop, G.H - padBot);
+        const ang = Math.atan2(sy - ey, sx - ex);
+        drawArrow(ex + Math.cos(ang) * bounce, ey + Math.sin(ang) * bounce, ang);
+      }
+    }
+    if (text) {
+      const size = 20, maxW = 1320;
+      const lines = G.wrapText(text, maxW, size);
+      const lineH = size + 14;
+      const textW = Math.max(...lines.map((l) => G.measure(l, size)));
+      const padX = 34, padY = 18;
+      const pw = Math.min(maxW + padX * 2, textW + padX * 2);
+      const ph = lines.length * lineH + padY * 2 - 10;
+      const px = Math.round(G.W / 2 - pw / 2);
+      const py = Math.round(G.H - ph - 36);
+      const r = 20;
+      c.beginPath();
+      c.moveTo(px + r, py); c.lineTo(px + pw - r, py); c.quadraticCurveTo(px + pw, py, px + pw, py + r);
+      c.lineTo(px + pw, py + ph - r); c.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
+      c.lineTo(px + r, py + ph); c.quadraticCurveTo(px, py + ph, px, py + ph - r);
+      c.lineTo(px, py + r); c.quadraticCurveTo(px, py, px + r, py);
+      c.closePath();
+      c.fillStyle = 'rgba(10, 14, 34, 0.92)'; c.fill();
+      c.lineWidth = 5; c.strokeStyle = '#ffd23f'; c.stroke();
+      lines.forEach((l, i) => {
+        G.text(l, G.W / 2, py + padY + i * lineH, { size, align: 'center', color: i === 0 ? '#ffe566' : '#ffffff', ctx: c });
+      });
+    }
+    c.restore();
+  };
 
   // ---- toasts / shake / fades / hitstop
   let toasts = [];

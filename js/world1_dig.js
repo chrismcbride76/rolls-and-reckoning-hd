@@ -292,11 +292,20 @@
     placeVein(IRON, 69, 36, 4); placeVein(IRON, 79, 41, 5); placeVein(IRON, 85, 44, 4);
     placeVein(GOLD, 72, 49, 4); placeVein(GOLD, 95, 47, 4); placeVein(GOLD, 64, 53, 5);
 
-    // Super Easy (kidMode): 1/1/1 ore right next to the Starter House!
+    // Super Easy (kidMode): 1/1/1 ore right next to the Starter House + fluffy cloud staircase to Sky Island!
     if (kidMode) {
       set(64, 27, COPPER); set(65, 27, COPPER);
       set(66, 27, IRON); set(67, 27, IRON);
       set(68, 27, GOLD); set(69, 27, GOLD);
+
+      // Gentle fluffy cloud staircase from right outside the starter house up to Sky Island (x=80, y=10)
+      const kidClouds = [
+        [63, 24, 4], [66, 22, 4], [69, 20, 4], [72, 18, 4],
+        [74, 16, 4], [76, 14, 4], [77, 12, 4]
+      ];
+      for (const [cx, cy, w] of kidClouds) {
+        for (let i = 0; i < w; i++) set(cx + i, cy, CLOUD);
+      }
     }
 
     // ------------------------------------------------------------ STARTER HOUSE (x = 44..61, floor y = 26)
@@ -586,6 +595,15 @@
 
     function hurtPlayer(dmg, kbX, kbY) {
       if (player.invuln > 0 || player.god || completed) return;
+      if (kidMode) {
+        // Super Easy: 0 damage, friendly playful bounce!
+        player.invuln = 0.9;
+        player.vx = kbX || -player.facing * 260;
+        player.vy = kbY != null ? kbY : -380;
+        G.sfx('bounce');
+        parts.emit(player.x, player.y - 36, { count: 10, color: ['#ffd23f', '#ff8ad8', '#fff'], speed: 200, gravity: 300, life: 0.4, size: 7, glow: true });
+        return;
+      }
       player.hp -= dmg;
       player.invuln = kidMode ? 1.5 : 1.0;
       player.flash = 0.25;
@@ -718,7 +736,7 @@
       const tile = get(tx, ty);
       if (!MINEABLE.has(tile)) return;
       const i = idx(tx, ty);
-      hpGrid[i] = Math.max(0, hpGrid[i] - (kidMode ? 2 : 1));
+      hpGrid[i] = kidMode ? 0 : Math.max(0, hpGrid[i] - 1);
       const wx = tx * T + 16, wy = ty * T + 16;
       G.sfx('mine');
       G.rumble(35, 0.15, 0.2);
@@ -956,7 +974,7 @@
 
       // Action button: directional mining & pickaxe combat
       if (G.input.down('action') && player.mineCd <= 0) {
-        player.mineCd = kidMode ? 0.15 : 0.19;
+        player.mineCd = kidMode ? 0.12 : 0.19;
         player.swingT = 0.18;
         player.swingAngle = Math.hypot(ax, ay) > 0.2 ? Math.atan2(ay, ax) : (player.facing > 0 ? 0 : Math.PI);
         const tgt = getAimTarget(false);
@@ -1775,6 +1793,55 @@
       else if (player.x > 124 * T) biome = 'SLIME ARENA';
       const timeTag = getNightAlpha() > 0.5 ? 'NIGHT' : 'DAY';
       G.text(`${biome}  •  ${timeTag}`, W - 24, 72, { size: 13, align: 'right', color: '#94a3b8' });
+
+      // Super Easy Kid-Mode Guidance Overlay
+      if (kidMode && !completed) {
+        if (player.hasHook) {
+          G.drawKidGuide(
+            c,
+            'Climb the clouds (' + G.btn('jump') + ' jump / ' + G.btn('dash') + ' grapple) to grab the red card!',
+            cardPiece.x, cardPiece.y, camX, camY
+          );
+        } else if (hookDrop) {
+          G.drawKidGuide(c, 'Grab the shiny Grappling Hook!', hookDrop.x, hookDrop.y, camX, camY);
+        } else if (boss.active || boss.pendingSurface) {
+          const tx = boss.active ? boss.x : player.x;
+          const ty = boss.active ? boss.y - boss.h : 24 * T;
+          G.drawKidGuide(c, 'Tap ' + G.btn('action') + ' near King Slime to bonk him!', tx, ty, camX, camY);
+        } else if (!oreComplete()) {
+          // Find nearest needed ore (preferring surface ores right outside the house)
+          const needCu = player.ore.cu < oreReq.cu;
+          const needFe = player.ore.fe < oreReq.fe;
+          const needAu = player.ore.au < oreReq.au;
+          const wantTile = (t) => (needCu && t === COPPER) || (needFe && t === IRON) || (needAu && t === GOLD);
+          let bestX = 66 * T + 16, bestY = 27 * T + 16, bestD = Infinity;
+          for (let ty = 26; ty <= 28; ty++) {
+            for (let tx = 62; tx <= 72; tx++) {
+              if (wantTile(get(tx, ty))) {
+                const wx = tx * T + 16, wy = ty * T + 16;
+                const d = G.dist(player.x, player.y, wx, wy);
+                if (d < bestD) { bestD = d; bestX = wx; bestY = wy; }
+              }
+            }
+          }
+          if (bestD === Infinity) {
+            for (let ty = 24; ty < TH - 2; ty++) {
+              for (let tx = 4; tx < TW - 4; tx++) {
+                if (wantTile(get(tx, ty))) {
+                  const wx = tx * T + 16, wy = ty * T + 16;
+                  const d = G.dist(player.x, player.y, wx, wy);
+                  if (d < bestD) { bestD = d; bestX = wx; bestY = wy; }
+                }
+              }
+            }
+          }
+          G.drawKidGuide(
+            c,
+            'Walk RIGHT -> and hold ' + G.btn('action') + ' to dig the shiny ore!',
+            bestX, bestY, camX, camY
+          );
+        }
+      }
     }
 
     // Debug helpers for testing

@@ -576,8 +576,25 @@
 
     function startTransition(nextIdx, dir) {
       const prevIdx = roomIdx;
+      const nextRm = rooms[nextIdx];
       const nx = dir === 'right' ? 28 : dir === 'left' ? W - p.w - 28 : G.clamp(p.x, 80, W - 80);
-      const ny = dir === 'up' ? H - p.h - 48 : dir === 'down' ? 48 : G.clamp(p.y, 60, H - p.h - 40);
+      let ny = dir === 'up' ? H - p.h - 48 : dir === 'down' ? 48 : G.clamp(p.y, 60, H - p.h - 40);
+      // Ensure clean doorway spawn when kidMode skips rooms (e.g. 1->3, 3->7, 7->3, 3->1)
+      if (G.diff().kidMode && (dir === 'right' || dir === 'left')) {
+        if (overlapsSolid(nextRm, nx, ny, p.w, p.h, false)) {
+          if (dir === 'right') {
+            ny = nextRm.spawn.r * T - p.h;
+          } else {
+            // Find the open doorway floor on the right edge of nextRm
+            for (let r = ROWS - 2; r >= 2; r--) {
+              if (!isSolid(nextRm, COLS - 2, r, false) && !isSolid(nextRm, COLS - 2, r - 1, false)) {
+                ny = (r + 1) * T - p.h;
+                break;
+              }
+            }
+          }
+        }
+      }
       // Bank any trailing rolls on room transition
       bankTrailingRolls();
       loadRoom(nextIdx, { x: nx, y: ny });
@@ -945,7 +962,11 @@
         movePlayer(rm, dt);
       }
 
-      // Grounded refresh
+      // Grounded refresh (and auto-refilling mid-air dashes & stamina in kidMode!)
+      if (G.diff().kidMode && !p.inDream && p.dashT <= 0 && p.dashCd <= 0) {
+        p.dashes = p.maxDashes;
+        p.stamina = p.maxStamina;
+      }
       if (p.onGround) {
         p.coyote = 0.10;
         p.stamina = p.maxStamina;
@@ -992,6 +1013,20 @@
           for (let c = c0; c <= c1; c++) {
             if (isSpike(rm, c, r)) { killPlayer('spike'); break; }
           }
+        }
+      }
+
+      // Super Easy safety-bounce clouds under every pit!
+      if (G.diff().kidMode && rm.exits.down == null && !p.inDream && p.vy >= 0 && p.y + p.h >= 25.1 * T) {
+        const midCol = G.clamp(Math.floor((p.x + p.w / 2) / T), 0, COLS - 1);
+        if (!isSolid(rm, midCol, ROWS - 1, true)) {
+          p.y = 25.1 * T - p.h;
+          p.vy = -880;
+          p.dashes = p.maxDashes;
+          p.stamina = p.maxStamina;
+          p.dashT = 0;
+          G.sfx('spring');
+          parts.emit(p.x + p.w / 2, p.y + p.h, { count: 16, color: ['#ffffff', '#ff8ad8', '#bae6fd'], speed: 240, angle: -Math.PI / 2, spread: 1.5, life: 0.45, size: 8, glow: true });
         }
       }
 
@@ -1075,9 +1110,19 @@
 
       // ---- ROOM EXITS & PIT CHECK
       if (p.x + p.w > W - 6 && rm.exits.right != null && !(rm.shadowBoss && !bossCalmed)) {
-        startTransition(rm.exits.right, 'right');
+        let nextRight = rm.exits.right;
+        if (G.diff().kidMode) {
+          if (roomIdx === 1) nextRight = 3;      // Skip straight to Mirror Lake (Aspen)
+          else if (roomIdx === 3) nextRight = 7; // Skip straight to 1-hit Shadow Ryan
+        }
+        startTransition(nextRight, 'right');
       } else if (p.x < 6 && rm.exits.left != null) {
-        startTransition(rm.exits.left, 'left');
+        let nextLeft = rm.exits.left;
+        if (G.diff().kidMode) {
+          if (roomIdx === 3) nextLeft = 1;
+          else if (roomIdx === 7) nextLeft = 3;
+        }
+        startTransition(nextLeft, 'left');
       } else if (p.y < -12 && rm.exits.up != null) {
         startTransition(rm.exits.up, 'up');
       } else if (p.y > H + 12) {
@@ -1448,6 +1493,20 @@
         }
       }
 
+      // Super Easy fluffy safety-bounce clouds under every pit
+      if (G.diff().kidMode && rm.exits.down == null) {
+        for (let col = 1; col < COLS - 1; col++) {
+          if (!isSolid(rm, col, ROWS - 1, true)) {
+            const cx = col * T + T / 2;
+            const cy = 25.6 * T + Math.sin(time * 3 + col * 0.7) * 4;
+            c.fillStyle = 'rgba(255, 228, 246, 0.92)';
+            c.beginPath(); c.arc(cx, cy, 24, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffffff';
+            c.beginPath(); c.arc(cx - 6, cy - 6, 15, 0, Math.PI * 2); c.fill();
+          }
+        }
+      }
+
       c.restore();
     }
 
@@ -1592,6 +1651,48 @@
       if (roomBannerT > 0) {
         const a = Math.min(1, roomBannerT * 1.6);
         G.text(rm.sub, W / 2, 108, { size: 20, align: 'center', color: '#bae6fd', alpha: a });
+      }
+
+      // Super Easy Kid-Mode Guidance Overlay
+      if (G.diff().kidMode && !completed) {
+        if (rm.summit && rm.cardPiece) {
+          G.drawKidGuide(
+            c,
+            'You made it to Dad! Walk RIGHT -> to grab the red Card Piece!',
+            rm.cardPiece.c * T, rm.cardPiece.r * T, 0, 0
+          );
+        } else if (rm.shadowBoss && shadow && !bossCalmed) {
+          G.drawKidGuide(
+            c,
+            'Press ' + G.btn('dash') + ' to DASH into Shadow Ryan!',
+            shadow.x, shadow.y - 40, 0, 0
+          );
+        } else if (rm.shadowBoss && bossCalmed) {
+          G.drawKidGuide(
+            c,
+            'Summit Gate open! Go RIGHT -> to meet Dad!',
+            W - 60, 19 * T, 0, 0
+          );
+        } else if (rm.aspen && !iceCreamGot && p.x < rm.iceCream.c * T) {
+          G.drawKidGuide(
+            c,
+            'Say hi to Aspen & grab the Ice Cream, then go RIGHT ->!',
+            rm.aspen.c * T, rm.aspen.r * T - 24, 0, 0
+          );
+        } else if (rm.exits.right != null) {
+          const exitY = roomIdx === 0 ? 13 * T : roomIdx === 1 ? 8 * T : roomIdx === 3 ? 17 * T : 13 * T;
+          G.drawKidGuide(
+            c,
+            'Go RIGHT -> press ' + G.btn('jump') + ' to jump & ' + G.btn('dash') + ' to dash!',
+            W - 60, exitY, 0, 0
+          );
+        } else if (rm.exits.down != null) {
+          G.drawKidGuide(
+            c,
+            'Drop down the gap to return to the mountain!',
+            35 * T, 24 * T, 0, 0
+          );
+        }
       }
     }
 

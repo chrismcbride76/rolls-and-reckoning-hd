@@ -792,15 +792,28 @@
     function killPlayer() {
       if (state !== 'play') return;
 
-      // Super Easy Kid Mode: 1.2s shimmering rainbow invincibility bubble + bounce!
+      // Super Easy Kid Mode: 1.5s shimmering rainbow invincibility bubble + safe bounce!
       if (kidMode) {
         if (P.shieldT > 0) return;
-        P.shieldT = 1.2;
+        P.shieldT = 1.5;
         if (P.mode === 'cube') {
-          P.vy = -780 * P.grav;
+          P.vy = -1650 * P.grav;
           P.grounded = false;
         } else {
-          P.vy = (500 - (P.y + 24)) * 1.2;
+          let safeY = 500;
+          if (bossActive && !bossExploded) {
+            const beatNow = level.map.xToBeat(P.x);
+            const blocked = [false, false, false];
+            for (const l of level.bossLasers) {
+              if (beatNow >= l.warnBeat - 0.5 && beatNow <= l.endBeat + 0.3) {
+                for (const ln of l.lanes) blocked[ln] = true;
+              }
+            }
+            for (let ln = 0; ln < 3; ln++) {
+              if (!blocked[ln]) { safeY = BOSS_LANES[ln]; break; }
+            }
+          }
+          P.vy = G.clamp((safeY - (P.y + 24)) * 2.4, -SHIP_MAX_VY, SHIP_MAX_VY);
         }
         G.sfx('bounce');
         G.shake(6, 0.14);
@@ -1152,8 +1165,9 @@
               P.y = bl.y - CUBE_S;
               P.vy = 0;
             } else {
+              if (kidMode && P.shieldT > 0) continue;
               killPlayer();
-              return;
+              if (!kidMode) return;
             }
           }
         }
@@ -1181,8 +1195,9 @@
         const sRect = { x: P.x + 12, y: P.y + 6, w: 46, h: 36 };
         for (const bl of level.blocks) {
           if (G.aabb(sRect, bl)) {
+            if (kidMode && P.shieldT > 0) continue;
             killPlayer();
-            return;
+            if (!kidMode) return;
           }
         }
       }
@@ -1872,6 +1887,104 @@
           const a = Math.min(1, sectionBanner.t * 1.6);
           G.text(sectionBanner.text, W / 2, 160, { size: 38, align: 'center', color: '#ffffff', alpha: a });
           G.text(sectionBanner.sub, W / 2, 212, { size: 16, align: 'center', color: '#ffd23f', alpha: a });
+        }
+
+        // Super Easy Kid-Mode: upcoming hazard prompt + bouncing golden arrow + bottom step guide
+        if (kidMode && state === 'play') {
+          const camX = P.x - PLAYER_SCREEN_X;
+          const ppb = level.map.ppbAt(beat);
+          let hazX = null, hazY = null, hazPrompt = '';
+
+          if (P.mode === 'cube') {
+            // Look ahead for upcoming spikes, blocking walls, or yellow jump orbs
+            let bestDx = Infinity;
+            for (const sp of level.spikes) {
+              const sameSide = (P.grav > 0 && sp.side === 'floor') || (P.grav < 0 && sp.side === 'ceil');
+              if (!sameSide) continue;
+              const dx = sp.x - (P.x + CUBE_S / 2);
+              if (dx > 12 && dx < ppb * 1.5 && dx < bestDx) {
+                bestDx = dx;
+                hazX = sp.x;
+                hazY = sp.side === 'floor' ? sp.y - 68 : sp.y + 130;
+                hazPrompt = 'TAP / PRESS ' + G.btn('jump').toUpperCase() + ' TO JUMP!';
+              }
+            }
+            for (const bl of level.blocks) {
+              const dx = bl.x - (P.x + CUBE_S);
+              if (dx > 12 && dx < ppb * 1.4 && dx < bestDx) {
+                if (P.y + CUBE_S > bl.y + 8 && P.y < bl.y + bl.h - 8) {
+                  bestDx = dx;
+                  hazX = bl.x + 32;
+                  hazY = bl.y - 12;
+                  hazPrompt = 'TAP / PRESS ' + G.btn('jump').toUpperCase() + ' TO JUMP!';
+                }
+              }
+            }
+            for (const o of level.orbs) {
+              if (o.used) continue;
+              const dx = o.x - (P.x + CUBE_S / 2);
+              if (dx > -16 && dx < ppb * 1.15 && dx < bestDx) {
+                bestDx = dx;
+                hazX = o.x;
+                hazY = o.y - 24;
+                hazPrompt = 'TAP / PRESS ' + G.btn('jump').toUpperCase() + ' TO JUMP!';
+              }
+            }
+          } else {
+            // Ship mode: warn before sawblades or Mega Circe laser lanes
+            let bestDx = Infinity;
+            for (const sw of level.saws) {
+              const dx = sw.x - (P.x + CUBE_S / 2);
+              if (dx > 10 && dx < ppb * 1.6 && dx < bestDx) {
+                bestDx = dx;
+                hazX = sw.x;
+                hazY = sw.y - sw.r - 12;
+                hazPrompt = 'HOLD / RELEASE ' + G.btn('jump').toUpperCase() + ' TO FLY!';
+              }
+            }
+            if (bossActive && !bossExploded && hazX == null) {
+              for (const l of level.bossLasers) {
+                if (beat >= l.warnBeat - 0.2 && beat <= l.endBeat) {
+                  const blocked = [false, false, false];
+                  for (const ln of l.lanes) blocked[ln] = true;
+                  for (let ln = 0; ln < 3; ln++) {
+                    if (!blocked[ln]) {
+                      hazX = camX + PLAYER_SCREEN_X + 180;
+                      hazY = BOSS_LANES[ln];
+                      hazPrompt = 'FLY TO THE SAFE LANE!';
+                      break;
+                    }
+                  }
+                  break;
+                }
+              }
+            }
+          }
+
+          if (hazPrompt) {
+            const pulse = 0.8 + 0.2 * Math.sin(t * 11);
+            const bw = Math.min(980, G.measure(hazPrompt, 26) + 90);
+            const bx = Math.round(W / 2 - bw / 2);
+            const by = sectionBanner.t > 0 ? 256 : 190;
+            c.save();
+            c.globalAlpha = pulse;
+            c.fillStyle = 'rgba(20, 10, 42, 0.88)';
+            c.fillRect(bx, by, bw, 62);
+            c.strokeStyle = '#ffd23f';
+            c.lineWidth = 4;
+            c.strokeRect(bx, by, bw, 62);
+            G.text(hazPrompt, W / 2, by + 18, { size: 26, align: 'center', color: '#ffd23f', ctx: c });
+            c.restore();
+          }
+
+          G.drawKidGuide(
+            c,
+            'Press ' + G.btn('jump') + ' (or tap screen!) to jump & fly past Mega Circe!',
+            hazX,
+            hazY,
+            camX,
+            0
+          );
         }
 
         // Victory overlay

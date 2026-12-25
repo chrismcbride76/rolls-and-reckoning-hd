@@ -250,8 +250,8 @@
   function WorldRunScene(i) {
     const def = G.worlds[i]; let inner = null;
     return {
-      enter() { inner = def.create(); if (inner.enter) inner.enter(); },
-      exit() { if (inner && inner.exit) inner.exit(); },
+      enter() { if (G.setTouchLayout) G.setTouchLayout(def && def.id); inner = def.create(); if (inner.enter) inner.enter(); },
+      exit() { if (G.setTouchLayout) G.setTouchLayout(null); if (inner && inner.exit) inner.exit(); },
       update(dt) {
         if (I.pressed('pause')) { G.sfx('pause'); G.overlay = PauseOverlay(i); return; }
         G.world.time += dt; G.state.elapsed += dt;

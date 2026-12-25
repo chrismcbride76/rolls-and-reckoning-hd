@@ -247,6 +247,15 @@
       { x: 6930, y: 1416, w: 1320, h: 34 }
     ];
 
+    // Super Easy (kidMode): Solid wooden bridges over EVERY spike pit!
+    if (diff.kidMode) {
+      solids.push(
+        { x: 2736, y: FLOOR_Y, w: 868, h: 34, kind: 'wood_bridge' },
+        { x: 3720, y: 1000, w: 520, h: 28, kind: 'wood_bridge' },
+        { x: 6916, y: FLOOR_Y, w: 1348, h: 34, kind: 'wood_bridge' }
+      );
+    }
+
     // Breakable cracked walls: { x, y, w, h, hp, maxHp, broken, shakeT }
     const breakables = [
       // Zone 1 secret Roll #3
@@ -294,7 +303,7 @@
 
     // Enemies
     const hpMult = diff.kidMode ? 0.5 : (diff.enemyMult >= 1.3 ? 1.4 : 1);
-    const eHp = (base) => Math.max(1, Math.round(base * hpMult));
+    const eHp = (base) => diff.kidMode ? 1 : Math.max(1, Math.round(base * hpMult));
     const enemies = [
       // Zone 1 guard near Gift Card
       { type: 'crawler', x: 1440, y: 860, minX: 1340, maxX: 1620, vx: 110, hp: eHp(2), maxHp: eHp(2), w: 54, h: 42, facing: 1, flash: 0, dead: false },
@@ -403,7 +412,7 @@
     let bonusRolls = [];
 
     // Boss 1: Mini-Boss "THE STALE KNIGHT"
-    const staleMaxHp = Math.max(4, Math.round(14 * diff.bossHpMult));
+    const staleMaxHp = diff.kidMode ? 4 : Math.max(4, Math.round(14 * diff.bossHpMult));
     const stale = {
       active: false, defeated: false,
       x: 5760, y: FLOOR_Y, vx: 0, vy: 0, w: 124, h: 146,
@@ -414,7 +423,7 @@
     };
 
     // Boss 2: Final Boss "THE FROST WEAVER"
-    const weaverMaxHp = Math.max(8, Math.round(30 * diff.bossHpMult));
+    const weaverMaxHp = diff.kidMode ? 5 : Math.max(8, Math.round(30 * diff.bossHpMult));
     const weaver = {
       active: false, defeated: false,
       x: 10680, y: FLOOR_Y, vx: 0, vy: 0, w: 68, h: 112,
@@ -476,7 +485,22 @@
 
     function damagePlayer(dmg, srcX) {
       if (godMode || P.invuln > 0 || P.deadT > 0 || cardPiece.collected) return;
-      const actual = diff.kidMode ? Math.min(1, dmg) : dmg;
+      if (diff.kidMode) {
+        // Super Easy: 0 damage, friendly playful bounce — Ryan cannot die!
+        P.invuln = 1.1;
+        P.flash = 0.18;
+        P.focusing = false; P.focusT = 0;
+        const kbDir = P.x + P.w / 2 < srcX ? -1 : 1;
+        P.vx = kbDir * 280;
+        P.vy = -380;
+        P.dashT = 0;
+        G.sfx('bounce');
+        parts.emit(P.x + P.w / 2, P.y + P.h / 2, {
+          count: 12, color: ['#ffd23f', '#ff8ad8', '#ffffff'], speed: 240, gravity: 400, life: 0.4, size: 7, glow: true
+        });
+        return;
+      }
+      const actual = dmg;
       P.hp = Math.max(0, P.hp - actual);
       P.invuln = diff.kidMode ? 1.6 : 1.15;
       P.flash = 0.25;
@@ -1914,6 +1938,22 @@
           c.fillRect(s.x, s.y, s.w, 8);
           c.fillStyle = '#bae6fd';
           c.fillRect(s.x, s.y, s.w, 3);
+        } else if (s.kind === 'wood_bridge') {
+          // Super Easy cozy wooden plank bridge over spikes
+          c.fillStyle = '#5a361b';
+          c.fillRect(s.x, s.y, s.w, s.h);
+          c.fillStyle = '#8b5a2b';
+          c.fillRect(s.x, s.y, s.w, 12);
+          c.fillStyle = '#c88d52';
+          c.fillRect(s.x, s.y, s.w, 4);
+          // Plank seams & support posts
+          c.fillStyle = '#3d220f';
+          for (let px = s.x + 28; px < s.x + s.w; px += 36) {
+            c.fillRect(px, s.y, 3, s.h);
+          }
+          for (let px = s.x + 60; px < s.x + s.w - 40; px += 180) {
+            c.fillRect(px, s.y + s.h, 12, 95);
+          }
         } else if (s.kind === 'bridge') {
           c.fillStyle = '#1b2c44';
           c.fillRect(s.x, s.y, s.w, s.h);
@@ -2125,15 +2165,16 @@
         c.fillRect(0, 0, W, H);
       }
 
-      // Interactive world prompt pill (bottom-center above boss bar)
+      // Interactive world prompt pill (bottom-center above boss bar / KidGuide)
       if (promptText) {
         const pw = G.measure(promptText, 18) + 48;
+        const py = diff.kidMode ? H - 178 : H - 140;
         c.fillStyle = 'rgba(6,12,24,0.82)';
-        c.fillRect(W / 2 - pw / 2, H - 140, pw, 48);
+        c.fillRect(W / 2 - pw / 2, py, pw, 48);
         c.strokeStyle = 'rgba(186,230,253,0.45)';
         c.lineWidth = 2;
-        c.strokeRect(W / 2 - pw / 2, H - 140, pw, 48);
-        G.text(promptText, W / 2, H - 125, { size: 18, align: 'center', color: '#e0f2fe' });
+        c.strokeRect(W / 2 - pw / 2, py, pw, 48);
+        G.text(promptText, W / 2, py + 15, { size: 18, align: 'center', color: '#e0f2fe' });
       }
     }
 
@@ -2272,7 +2313,7 @@
           : null;
 
       if (activeBoss) {
-        const bw = 920, bh = 22, bx = W / 2 - bw / 2, by = H - 62;
+        const bw = d.kidMode ? 680 : 920, bh = 22, bx = W / 2 - bw / 2, by = d.kidMode ? 52 : H - 62;
         G.text(activeBoss.name, W / 2, by - 32, { size: 20, align: 'center', color: '#f8fafc' });
         c.fillStyle = 'rgba(6,12,24,0.86)';
         c.fillRect(bx - 4, by - 4, bw + 8, bh + 8);
@@ -2281,6 +2322,21 @@
         c.strokeStyle = '#cbd5e1';
         c.lineWidth = 2;
         c.strokeRect(bx - 4, by - 4, bw + 8, bh + 8);
+      }
+
+      // Super Easy Kid-Mode Guidance Overlay
+      if (d.kidMode && !cardPiece.collected) {
+        if (cardPiece.active) {
+          G.drawKidGuide(c, 'You beat the boss! Grab the red Card Piece!', cardPiece.x, cardPiece.y, cam.x, cam.y);
+        } else if (weaver.active && !weaver.defeated) {
+          G.drawKidGuide(c, 'Press ' + G.btn('action') + ' to hit the boss!', weaver.x, weaver.y - weaver.h, cam.x, cam.y);
+        } else if (stale.active && !stale.defeated) {
+          G.drawKidGuide(c, 'Press ' + G.btn('action') + ' to hit the boss!', stale.x, stale.y - stale.h, cam.x, cam.y);
+        } else if (!stale.defeated) {
+          G.drawKidGuide(c, 'Go RIGHT -> press ' + G.btn('action') + ' to swing your sword!', stale.x, stale.y - stale.h, cam.x, cam.y);
+        } else {
+          G.drawKidGuide(c, 'Go RIGHT -> press ' + G.btn('action') + ' to swing your sword!', weaver.x, weaver.y - weaver.h, cam.x, cam.y);
+        }
       }
 
       // ---- Boss Title Card Overlay ----

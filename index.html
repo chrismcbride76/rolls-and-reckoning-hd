@@ -21,38 +21,100 @@
     font-family: "Press Start 2P", monospace;
   }
   #touch-controls.visible { display: block; }
+
+  /* Floating left-half analog thumbstick zone */
+  #touch-left-zone {
+    position: absolute; left: 0; top: 64px; bottom: 0; width: 46%;
+    pointer-events: auto; touch-action: none;
+  }
   #touch-stick {
-    position: absolute; left: 26px; bottom: 26px; width: 150px; height: 150px;
-    border-radius: 50%; background: rgba(255,255,255,0.10); border: 3px solid rgba(255,255,255,0.28);
-    pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center;
+    position: absolute; left: 28px; bottom: 26px; width: 156px; height: 156px;
+    border-radius: 50%; background: rgba(255,255,255,0.10); border: 3px solid rgba(255,255,255,0.32);
+    pointer-events: none; display: flex; align-items: center; justify-content: center;
+    opacity: 0.72; transition: opacity 0.12s ease;
   }
+  #touch-stick.engaged { opacity: 1; border-color: #ffe066; background: rgba(255,224,102,0.12); }
   #touch-knob {
-    width: 62px; height: 62px; border-radius: 50%;
-    background: rgba(255,255,255,0.45); border: 2px solid rgba(255,255,255,0.7);
-    pointer-events: none; transition: transform 0.02s linear;
+    width: 66px; height: 66px; border-radius: 50%;
+    background: rgba(255,255,255,0.52); border: 2px solid rgba(255,255,255,0.8);
+    pointer-events: none;
   }
+
+  /* Optional chunky D-Pad mode (toggled via PAD/STICK button) */
+  #touch-dpad {
+    position: absolute; left: 18px; bottom: 18px; width: 196px; height: 184px;
+    display: none; pointer-events: none;
+  }
+  #touch-controls.dpad-mode #touch-left-zone { display: none; }
+  #touch-controls.dpad-mode #touch-dpad { display: block; }
+  .dbtn {
+    position: absolute; width: 66px; height: 60px; border-radius: 14px;
+    pointer-events: auto; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.92); font-size: 20px;
+    background: rgba(255,255,255,0.15); border: 3px solid rgba(255,255,255,0.38);
+  }
+  .dbtn.active { background: rgba(255,224,102,0.45); border-color: #ffe066; transform: scale(0.94); }
+  #dpad-left  { left: 0; top: 62px; }
+  #dpad-right { left: 130px; top: 62px; }
+  #dpad-up    { left: 65px; top: 0; }
+  #dpad-down  { left: 65px; top: 122px; }
+
+  /* Bigger ergonomic thumb-arc action buttons (right side) */
   .tbtn {
     position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none;
-    display: flex; align-items: center; justify-content: center;
-    color: rgba(255,255,255,0.92); font-size: 11px; letter-spacing: 0.5px;
-    background: rgba(255,255,255,0.14); border: 3px solid rgba(255,255,255,0.38);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    color: rgba(255,255,255,0.95); font-size: 12px; letter-spacing: 0.5px;
+    background: rgba(255,255,255,0.16); border: 3px solid rgba(255,255,255,0.42);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.42);
   }
-  .tbtn.active { background: rgba(255,224,102,0.42); border-color: #ffe066; transform: scale(0.94); }
-  #btn-jump { right: 28px; bottom: 28px; width: 88px; height: 88px; background: rgba(95,184,232,0.25); }
-  #btn-act  { right: 132px; bottom: 48px; width: 74px; height: 74px; background: rgba(232,74,95,0.25); }
-  #btn-dash { right: 56px; bottom: 134px; width: 74px; height: 74px; background: rgba(255,210,63,0.25); }
-  #btn-pause { right: 16px; top: 16px; width: 46px; height: 46px; border-radius: 12px; font-size: 12px; }
+  .tbtn.active { background: rgba(255,224,102,0.48); border-color: #ffe066; transform: scale(0.93); }
+  #btn-jump { right: 24px; bottom: 22px; width: 106px; height: 106px; background: rgba(95,184,232,0.30); font-size: 13px; }
+  #btn-act  { right: 146px; bottom: 40px; width: 88px; height: 88px; background: rgba(232,74,95,0.30); }
+  #btn-dash { right: 56px; bottom: 146px; width: 88px; height: 88px; background: rgba(255,210,63,0.30); }
+
+  /* Top utility buttons */
+  #btn-pause { right: 14px; top: 14px; width: 50px; height: 50px; border-radius: 12px; font-size: 13px; }
+  #btn-stickmode {
+    left: 14px; top: 14px; width: auto; height: 40px; padding: 0 12px;
+    border-radius: 10px; font-size: 9px; background: rgba(15,23,42,0.58);
+  }
+
+  /* Per-world smart layouts */
+  /* World 4 Geometry Dash: tap anywhere to jump/fly! */
+  #touch-controls.mode-gd #touch-left-zone,
+  #touch-controls.mode-gd #touch-dpad,
+  #touch-controls.mode-gd #btn-act,
+  #touch-controls.mode-gd #btn-dash,
+  #touch-controls.mode-gd #btn-stickmode { display: none !important; }
+  #touch-controls.mode-gd #btn-jump { width: 122px; height: 122px; opacity: 0.72; }
+
+  /* World 6 Pizza Slope: giant PIZZA brake button! */
+  #touch-controls.mode-ski #btn-dash { display: none !important; }
+  #touch-controls.mode-ski #btn-act {
+    right: 22px; bottom: 22px; width: 124px; height: 124px;
+    background: rgba(249,115,22,0.45); border-color: #ffd23f; font-size: 13px;
+  }
+  #touch-controls.mode-ski #btn-jump { right: 162px; bottom: 38px; width: 84px; height: 84px; }
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="game"></canvas></div>
 <div id="touch-controls">
-  <div id="touch-stick"><div id="touch-knob"></div></div>
+  <div id="touch-left-zone">
+    <div id="touch-stick"><div id="touch-knob"></div></div>
+  </div>
+  <div id="touch-dpad">
+    <div id="dpad-left"  class="dbtn" data-act="left">&#9664;</div>
+    <div id="dpad-right" class="dbtn" data-act="right">&#9654;</div>
+    <div id="dpad-up"    class="dbtn" data-act="up">&#9650;</div>
+    <div id="dpad-down"  class="dbtn" data-act="down">&#9660;</div>
+  </div>
   <div id="btn-jump" class="tbtn" data-act="jump">JUMP</div>
-  <div id="btn-act" class="tbtn" data-act="action">ACT</div>
+  <div id="btn-act"  class="tbtn" data-act="action">ACT</div>
   <div id="btn-dash" class="tbtn" data-act="dash">DASH</div>
   <div id="btn-pause" class="tbtn" data-act="pause">||</div>
+  <div id="btn-stickmode" class="tbtn">PAD</div>
 </div>
 <script src="js/config.js"></script>
 <script src="js/engine.js"></script>

@@ -995,9 +995,32 @@
     }
 
     // ------------------------------------------------------- SIDEPIECE AI (1P)
+    let kidCheerCd = 2.6;
     function computeAI(dt) {
       const ctrl = { ax: 0, ay: 0, jumpPressed: false, boostDown: false, actionPressed: false };
       if (p2.spinoutT > 0) return ctrl;
+
+      // Super Easy Kid-Mode: Sidepiece sits cheerily near his goal cheering Ryan on!
+      if (kidMode) {
+        const homeX = ARENA_R - 140;
+        const dx = homeX - p2.x;
+        if (Math.abs(dx) > 26) {
+          ctrl.ax = G.clamp(dx / 95, -0.55, 0.55);
+        } else {
+          p2.facing = -1;
+          p2.angle = Math.PI;
+        }
+        // Cheerful little encouragement bubble & hop
+        kidCheerCd -= dt;
+        if (kidCheerCd <= 0) {
+          kidCheerCd = 4.6;
+          if (speech.t <= 0) say('You got this!!', 3.0);
+          if (p2.grounded && G.dist(p2.x, p2.y, ball.x, ball.y) > 200) {
+            ctrl.jumpPressed = true;
+          }
+        }
+        return ctrl;
+      }
 
       // Use item smartly
       if (p2.item) {
@@ -1016,15 +1039,9 @@
       // Desired x: position slightly to the right of ball to knock it LEFT into Ryan's goal
       let targetX = bx + 54;
 
-      // On supereasy, Sidepiece plays gently & often backs off near Ryan's net
-      if (kidMode) {
-        if (ball.x < 720) targetX = 1120;
-        else targetX = bx + 95;
-      } else {
-        // Defensive recovery if ball is between Sidepiece and Sidepiece's own goal
-        if (ball.x > p2.x + 25 && ball.x > 1100) {
-          targetX = Math.min(ARENA_R - 70, ball.x + 120);
-        }
+      // Defensive recovery if ball is between Sidepiece and Sidepiece's own goal
+      if (ball.x > p2.x + 25 && ball.x > 1100) {
+        targetX = Math.min(ARENA_R - 70, ball.x + 120);
       }
 
       const dx = targetX - p2.x;
@@ -1035,7 +1052,7 @@
 
       // Boost when chasing or attacking
       const distBall = G.dist(p2.x, p2.y, bx, by);
-      if (!kidMode && p2.boost > 18 && Math.abs(dx) > 220 && Math.random() < aiSkill * 0.55) {
+      if (p2.boost > 18 && Math.abs(dx) > 220 && Math.random() < aiSkill * 0.55) {
         ctrl.boostDown = true;
       }
 
@@ -1127,13 +1144,21 @@
           G.sfx('bounce');
         }
       } else {
+        // Super Easy Kid-Mode: Left-goal safety shield so Sidepiece never scores on Ryan!
+        if (kidMode && ball.x < ARENA_L + BALL_R) {
+          ball.x = ARENA_L + BALL_R;
+          ball.vx = Math.max(280, Math.abs(ball.vx) * 0.88);
+          ball.vy -= 90;
+          G.sfx('bounce');
+          parts.emit(ARENA_L + 8, ball.y, { count: 14, color: ['#69be28', '#38bdf8', '#ffffff'], speed: 240, life: 0.35, size: 6, glow: true });
+        }
         // Check GOAL SCORED!
         if (phase === 'play') {
           if (ball.x > ARENA_R + BALL_R * 0.55) {
             triggerGoal('p1');
             return;
           }
-          if (ball.x < ARENA_L - BALL_R * 0.55) {
+          if (!kidMode && ball.x < ARENA_L - BALL_R * 0.55) {
             triggerGoal('p2');
             return;
           }
@@ -1173,6 +1198,17 @@
           } else {
             ball.vx += nx * 280 * power + car.vx * 0.4;
             ball.vy += ny * 220 * power - 60;
+          }
+
+          // Super Easy Kid-Mode: gentle rightward aim-assist toward the orange goal when Ryan hits the ball!
+          if (kidMode && car.id === 'p1') {
+            const gdx = (ARENA_R + 24) - ball.x;
+            const gdy = ((GOAL_TOP + ARENA_B) / 2) - ball.y;
+            const gd = Math.max(1, Math.hypot(gdx, gdy));
+            const curSpd = Math.max(480, Math.hypot(ball.vx, ball.vy));
+            ball.vx = G.lerp(ball.vx, (gdx / gd) * curSpd, 0.38);
+            ball.vy = G.lerp(ball.vy, (gdy / gd) * curSpd - 85, 0.24);
+            if (ball.vx < 240) ball.vx = 240;
           }
 
           // Check for Sidepiece "What a save!"
@@ -1698,6 +1734,18 @@
       // 2. Cached HD Stadium Layer
       c.drawImage(stadiumCV, 0, 0);
 
+      // Super Easy Kid-Mode: glowing Seahawks Left-Goal Safety Shield!
+      if (kidMode) {
+        const pulse = 0.65 + 0.35 * Math.sin(t * 6);
+        c.save();
+        G.glow(c, ARENA_L + 4, (GOAL_TOP + ARENA_B) / 2, 110, '#69be28', 0.25 * pulse);
+        c.fillStyle = `rgba(105, 190, 40, ${0.22 * pulse})`;
+        c.fillRect(ARENA_L - 4, GOAL_TOP + 4, 14, ARENA_B - GOAL_TOP - 8);
+        c.fillStyle = '#a3e635';
+        c.fillRect(ARENA_L, GOAL_TOP + 4, 6, ARENA_B - GOAL_TOP - 8);
+        c.restore();
+      }
+
       // 3. VIP Front-Row Balcony: Family, Cats, & Cheering Penguin!
       const vipY = 592;
       const cheering = cheerBoostT > 0 || phase === 'win_celebrate';
@@ -2021,11 +2069,36 @@
         drawBoostGauge(c, 94, H - 82, p2, 'P2', '#fbbf24', G.connectedPads >= 2 ? 'Y / X' : 'O');
       }
 
-      // ---- Bottom Controls Hint Strip
-      const hint = twoPlayer
-        ? 'P1: ' + G.btn('move') + ' Drive • ' + G.btn('jump') + ' Jump/Flip • ' + G.btn('dash') + ' Boost • ' + G.btn('action') + ' Item   |   P2: Pad 2 or IJKL / U / P / O'
-        : G.btn('move') + ' Drive & Aerial Aim   •   ' + G.btn('jump') + ' Jump / Power-Flip   •   ' + G.btn('dash') + ' Boost   •   ' + G.btn('action') + ' Item';
-      G.text(hint, W / 2, H - 24, { ctx: c, size: 12, align: 'center', color: 'rgba(255,255,255,0.62)' });
+      // ---- Bottom Controls Hint Strip (replaced by Kid Guide pill in kidMode)
+      if (kidMode) {
+        if (phase === 'win_celebrate' && cardPiece && !cardPiece.collected) {
+          G.drawKidGuide(
+            c,
+            'Drive into the glowing Card Piece to win!',
+            cardPiece.x,
+            cardPiece.y,
+            0,
+            0
+          );
+        } else if (phase === 'play' || phase === 'kickoff') {
+          const dribbling = G.dist(p1.x, p1.y, ball.x, ball.y) <= 220;
+          const tgtX = dribbling ? ARENA_R - 20 : ball.x;
+          const tgtY = dribbling ? (GOAL_TOP + ARENA_B) / 2 - 40 : ball.y - 12;
+          G.drawKidGuide(
+            c,
+            'Drive into the ball -> push it into the ORANGE goal on the right!',
+            tgtX,
+            tgtY,
+            0,
+            0
+          );
+        }
+      } else {
+        const hint = twoPlayer
+          ? 'P1: ' + G.btn('move') + ' Drive • ' + G.btn('jump') + ' Jump/Flip • ' + G.btn('dash') + ' Boost • ' + G.btn('action') + ' Item   |   P2: Pad 2 or IJKL / U / P / O'
+          : G.btn('move') + ' Drive & Aerial Aim   •   ' + G.btn('jump') + ' Jump / Power-Flip   •   ' + G.btn('dash') + ' Boost   •   ' + G.btn('action') + ' Item';
+        G.text(hint, W / 2, H - 24, { ctx: c, size: 12, align: 'center', color: 'rgba(255,255,255,0.62)' });
+      }
 
       // ---- Kickoff 3-2-1 Countdown
       if (phase === 'kickoff') {
