@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#080c28">
+<title>Rolls & Reckoning HD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; width: 100%; background: #000; overflow: hidden; touch-action: none; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #wrap { position: relative; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  /* Auto-hiding Android Phone Touch Overlay */
+  #touch-controls {
+    position: fixed; inset: 0; pointer-events: none; display: none; z-index: 20;
+    font-family: "Press Start 2P", monospace;
+  }
+  #touch-controls.visible { display: block; }
+  #touch-stick {
+    position: absolute; left: 26px; bottom: 26px; width: 150px; height: 150px;
+    border-radius: 50%; background: rgba(255,255,255,0.10); border: 3px solid rgba(255,255,255,0.28);
+    pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center;
+  }
+  #touch-knob {
+    width: 62px; height: 62px; border-radius: 50%;
+    background: rgba(255,255,255,0.45); border: 2px solid rgba(255,255,255,0.7);
+    pointer-events: none; transition: transform 0.02s linear;
+  }
+  .tbtn {
+    position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.92); font-size: 11px; letter-spacing: 0.5px;
+    background: rgba(255,255,255,0.14); border: 3px solid rgba(255,255,255,0.38);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+  }
+  .tbtn.active { background: rgba(255,224,102,0.42); border-color: #ffe066; transform: scale(0.94); }
+  #btn-jump { right: 28px; bottom: 28px; width: 88px; height: 88px; background: rgba(95,184,232,0.25); }
+  #btn-act  { right: 132px; bottom: 48px; width: 74px; height: 74px; background: rgba(232,74,95,0.25); }
+  #btn-dash { right: 56px; bottom: 134px; width: 74px; height: 74px; background: rgba(255,210,63,0.25); }
+  #btn-pause { right: 16px; top: 16px; width: 46px; height: 46px; border-radius: 12px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game"></canvas></div>
+<div id="touch-controls">
+  <div id="touch-stick"><div id="touch-knob"></div></div>
+  <div id="btn-jump" class="tbtn" data-act="jump">JUMP</div>
+  <div id="btn-act" class="tbtn" data-act="action">ACT</div>
+  <div id="btn-dash" class="tbtn" data-act="dash">DASH</div>
+  <div id="btn-pause" class="tbtn" data-act="pause">||</div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world1_dig.js"></script>
+<script src="js/world2_summit.js"></script>
+<script src="js/world3_depths.js"></script>
+<script src="js/world4_rollmadness.js"></script>
+<script src="js/world5_showdown.js"></script>
+<script src="js/world6_ski.js"></script>
+<script src="js/card.js"></script>
+<script src="js/menus.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Deep space night sky -->
+    <path android:fillColor="#080C28" android:pathData="M0,0h320v180h-320z"/>
+    <!-- Snowy ground -->
+    <path android:fillColor="#DFE8FF" android:pathData="M0,138h320v42h-320z"/>
+    <!-- Gold frame -->
+    <path android:fillColor="#FFD23F" android:pathData="M4,4h312v172h-312zM8,8v164h304v-164z"/>
+    <!-- Christmas tree left -->
+    <path android:fillColor="#1F6B3A" android:pathData="M64,46 L94,100 L34,100 Z"/>
+    <path android:fillColor="#1A5C32" android:pathData="M64,74 L102,138 L26,138 Z"/>
+    <path android:fillColor="#FFE066" android:pathData="M64,34 L67,43 L76,43 L69,48 L71,56 L64,51 L57,56 L59,48 L52,43 L61,43 Z"/>
+    <!-- Golden Roll centerpiece -->
+    <path android:fillColor="#FFD23F" android:pathData="M130,88 C130,62 210,62 210,88 C210,114 130,114 130,88 Z"/>
+    <path android:fillColor="#FFF3A6" android:pathData="M142,78 C152,68 188,68 198,78 C184,75 156,75 142,78 Z"/>
+    <!-- Crescent moon right -->
+    <path android:fillColor="#FFFBE0" android:pathData="M268,54 A22,22 0 1,0 268,98 A18,18 0 1,1 268,54 Z"/>
+</vector>
