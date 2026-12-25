@@ -39,7 +39,7 @@ window.CONFIG = {
       "Watching you grow up has been one of the best parts of my life. Straight A's in school, summiting Mt. Whitney together this year (14,505 ft!), and being a great big brother to Lillian and Ellen — you amaze me every day.",
       "No matter how steep the mountain gets — in a game or in life — you never have to climb it alone. I'm always in your corner.",
       "I'm so proud of you, and I love you more than you know. (More than you love rolls, Domino's pizza, and chocolate ice cream combined.)",
-      'Merry Christmas, buddy.'
+      'Merry Christmas, buddy. (P.S. Circe & Aspen say hi — their food bowls and litter box still exist!)'
     ],
     signoff: 'Love, Dad',
     // Put 3–5 photos in /photos and list them here, e.g. 'photos/1.jpg'
