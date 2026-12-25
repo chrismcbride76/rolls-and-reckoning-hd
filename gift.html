@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080c28">
+<title>Not Yet...</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(circle at 50% 25%, #19225c 0%, #090d2a 60%, #050718 100%);
+    color: #fff;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+  canvas#snow {
+    position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+  }
+  .wrap {
+    position: relative; z-index: 2;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px 20px; text-align: center;
+  }
+  .card {
+    width: 100%; max-width: 520px;
+    background: rgba(12, 17, 46, 0.82);
+    border: 2px solid rgba(255, 210, 63, 0.45);
+    border-radius: 22px;
+    padding: 36px 26px 32px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 210, 63, 0.12);
+    backdrop-filter: blur(8px);
+  }
+  .star-btn {
+    background: none; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 14px; padding: 8px; border-radius: 50%;
+    transition: transform 0.12s ease;
+  }
+  .star-btn:active { transform: scale(0.9); }
+  .pixel {
+    font-family: "Press Start 2P", "Courier New", monospace;
+    letter-spacing: 1px;
+  }
+  h1 {
+    font-size: clamp(20px, 5.2vw, 28px);
+    color: #ffd23f;
+    text-shadow: 0 4px 18px rgba(255, 210, 63, 0.35);
+    line-height: 1.45;
+    margin-bottom: 14px;
+  }
+  .sub {
+    color: #cbd5f5;
+    font-size: 16px;
+    line-height: 1.55;
+    margin-bottom: 26px;
+  }
+  .timer-box {
+    display: flex; justify-content: center; gap: 12px;
+    margin: 8px 0 24px;
+  }
+  .tseg {
+    flex: 1; max-width: 118px;
+    background: rgba(6, 10, 30, 0.85);
+    border: 2px solid rgba(255, 210, 63, 0.35);
+    border-radius: 14px;
+    padding: 16px 8px 12px;
+  }
+  .tnum {
+    font-size: clamp(24px, 6.5vw, 34px);
+    color: #ffffff;
+    display: block;
+    margin-bottom: 8px;
+  }
+  .tlbl {
+    font-size: 10px;
+    color: #93c5fd;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .unlock-note {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 6px;
+  }
+  .btn-stack {
+    display: flex; flex-direction: column; gap: 14px; margin-top: 10px;
+  }
+  .btn {
+    display: block; width: 100%;
+    padding: 18px 20px; border-radius: 14px;
+    text-decoration: none; font-weight: 700; font-size: 16px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd23f 0%, #f59e0b 100%);
+    color: #1b1206;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+  }
+  .btn-secondary {
+    background: rgba(56, 189, 248, 0.16);
+    border: 2px solid rgba(56, 189, 248, 0.65);
+    color: #e0f2fe;
+  }
+  .tip {
+    margin-top: 20px;
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.5;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <div class="card">
+    <!-- Dad secret unlock: tap the golden star 5 times -->
+    <button id="starBtn" class="star-btn" aria-label="Christmas Star" title="">
+      <svg width="68" height="68" viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="sg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.9"/>
+            <stop offset="55%" stop-color="#ffd23f" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#ffd23f" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="48" fill="url(#sg)"/>
+        <polygon points="50,8 59,40 92,50 59,60 50,92 41,60 8,50 41,40" fill="#ffd23f"/>
+        <polygon points="50,24 55,44 76,50 55,56 50,76 45,56 24,50 45,44" fill="#fff9db"/>
+      </svg>
+    </button>
+
+    <!-- LOCKED VIEW -->
+    <div id="lockedView">
+      <h1 class="pixel">NOT YET...</h1>
+      <p class="sub">Nice try! Your Christmas surprise is still wrapped.<br>Come back on Christmas morning.</p>
+      <div class="timer-box">
+        <div class="tseg"><span id="tH" class="tnum pixel">--</span><span class="tlbl">Hours</span></div>
+        <div class="tseg"><span id="tM" class="tnum pixel">--</span><span class="tlbl">Mins</span></div>
+        <div class="tseg"><span id="tS" class="tnum pixel">--</span><span class="tlbl">Secs</span></div>
+      </div>
+      <div class="unlock-note">Unlocks Dec 25 at 6:00 AM PST</div>
+    </div>
+
+    <!-- UNLOCKED VIEW -->
+    <div id="unlockedView" class="hidden">
+      <h1 class="pixel">MERRY CHRISTMAS, RYAN!</h1>
+      <p class="sub">Your quest is unlocked. Choose how you want to play <strong>Rolls &amp; Reckoning HD</strong>:</p>
+      <div class="btn-stack">
+        <a class="btn btn-primary" href="https://github.com/chrismcbride76/rolls-and-reckoning-hd/releases/latest/download/RollsAndReckoningHD.apk">
+          Download Android &amp; Google TV App (.apk)
+        </a>
+        <a class="btn btn-secondary" href="https://chrismcbride76.github.io/rolls-and-reckoning-hd/">
+          Play Now in Web Browser
+        </a>
+      </div>
+      <p class="tip">Tip: Pair your Nintendo Switch Pro Controller via Bluetooth for the best experience (2 controllers supported for 2P Rocket League!).</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Target unlock: Dec 25, 2026 at 6:00:00 AM PST (UTC-8)
+  const UNLOCK_AT = new Date('2026-12-25T06:00:00-08:00').getTime();
+  const lockedEl = document.getElementById('lockedView');
+  const unlockedEl = document.getElementById('unlockedView');
+  const tH = document.getElementById('tH'), tM = document.getElementById('tM'), tS = document.getElementById('tS');
+
+  let unlocked = false;
+  let timeOffsetMs = 0; // serverNow - Date.now()
+
+  // Force-unlock via URL (?dad=1) or sessionStorage
+  const q = new URLSearchParams(location.search);
+  if (q.get('dad') === '1' || q.get('unlock') === '1' || sessionStorage.getItem('rnr_dad_unlock') === '1') {
+    unlockNow();
+  }
+
+  // Force-unlock via tapping the golden star 5 times quickly
+  let starTaps = 0, starTimer = null;
+  document.getElementById('starBtn').addEventListener('click', () => {
+    if (unlocked) return;
+    starTaps++;
+    clearTimeout(starTimer);
+    starTimer = setTimeout(() => { starTaps = 0; }, 2500);
+    if (starTaps >= 5) {
+      sessionStorage.setItem('rnr_dad_unlock', '1');
+      unlockNow();
+    }
+  });
+
+  // Fetch real internet time so changing phone clock doesn't bypass the timer
+  async function syncInternetTime() {
+    const endpoints = [
+      async () => {
+        const r = await fetch('https://timeapi.io/api/time/current/zone?timeZone=UTC', { cache: 'no-store' });
+        const d = await r.json();
+        return new Date(d.dateTime + 'Z').getTime();
+      },
+      async () => {
+        const r = await fetch('https://worldtimeapi.org/api/timezone/Etc/UTC', { cache: 'no-store' });
+        const d = await r.json();
+        return new Date(d.utc_datetime).getTime();
+      }
+    ];
+    for (const fn of endpoints) {
+      try {
+        const netNow = await fn();
+        if (Number.isFinite(netNow) && netNow > 1700000000000) {
+          timeOffsetMs = netNow - Date.now();
+          updateTimer();
+          return;
+        }
+      } catch (e) {}
+    }
+  }
+  syncInternetTime();
+
+  function unlockNow() {
+    if (unlocked) return;
+    unlocked = true;
+    document.title = 'Merry Christmas, Ryan!';
+    lockedEl.classList.add('hidden');
+    unlockedEl.classList.remove('hidden');
+    burstConfetti();
+  }
+
+  function updateTimer() {
+    if (unlocked) return;
+    const now = Date.now() + timeOffsetMs;
+    const rem = UNLOCK_AT - now;
+    if (rem <= 0) {
+      unlockNow();
+      return;
+    }
+    const totalSec = Math.ceil(rem / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    tH.textContent = String(hrs).padStart(2, '0');
+    tM.textContent = String(mins).padStart(2, '0');
+    tS.textContent = String(secs).padStart(2, '0');
+  }
+  updateTimer();
+  setInterval(updateTimer, 250);
+
+  // Ambient falling snow + unlock confetti
+  const cv = document.getElementById('snow');
+  const c = cv.getContext('2d');
+  let W = 0, H = 0;
+  function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+
+  const flakes = Array.from({ length: 110 }, () => ({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+    r: 1.2 + Math.random() * 2.6, v: 22 + Math.random() * 48, w: Math.random() * 6.28
+  }));
+  const confetti = [];
+  function burstConfetti() {
+    const cols = ['#ffd23f', '#e11d48', '#38bdf8', '#4ade80', '#ffffff'];
+    for (let i = 0; i < 90; i++) {
+      confetti.push({
+        x: W / 2, y: H * 0.35,
+        vx: (Math.random() - 0.5) * 420, vy: -120 - Math.random() * 260,
+        size: 5 + Math.random() * 5, col: cols[i % cols.length], life: 3 + Math.random() * 2
+      });
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#ffffff';
+    for (const f of flakes) {
+      f.y += f.v * dt; f.x += Math.sin(now * 0.001 + f.w) * 14 * dt;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      c.globalAlpha = f.r > 2.6 ? 0.8 : 0.45;
+      c.beginPath(); c.arc(f.x, f.y, f.r, 0, Math.PI * 2); c.fill();
+    }
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const p = confetti[i];
+      p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) { confetti.splice(i, 1); continue; }
+      c.globalAlpha = Math.min(1, p.life);
+      c.fillStyle = p.col;
+      c.fillRect(p.x, p.y, p.size, p.size * 0.6);
+    }
+    c.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
